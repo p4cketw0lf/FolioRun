@@ -27,29 +27,5 @@ A native macOS (Swift + SwiftUI) app for organizing files across one or more fol
 
 ---
 
-## Building From Source
-
-### Requirements
-- macOS 14.0+ (Sonoma or newer)
-- Xcode Command Line Tools (Swift 6)
-
-### Run Tests
-```zsh
-swift test
-```
-
-### Build `FolioRun.app`
-```zsh
-./build_app.sh
-open build/FolioRun.app
-```
-
-### Build a Signed & Notarized Release Zip
-```zsh
-./release_sign.sh
-```
-
----
-
 ## Privacy
 FolioRun runs 100% locally on your Mac with zero analytics, tracking, or accounts. See [PRIVACY.md](PRIVACY.md) for full details.
