@@ -27,6 +27,7 @@ final class OrganizerViewModel {
     var scanWarnings: [String] = []
     var skippedByFilterCount: Int = 0
     var showPreviewSheet: Bool = false
+    var showAboutSheet: Bool = false
 
     var statusMessage: String?
     var lastRunEntry: RunHistoryEntry?

@@ -78,9 +78,12 @@ struct ContentView: View {
                     }
 
                     HStack(spacing: 6) {
-                        Text("v\(viewModel.currentAppVersion)")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                        Button("v\(viewModel.currentAppVersion)") {
+                            viewModel.showAboutSheet = true
+                        }
+                        .buttonStyle(.link)
+                        .font(.caption)
+                        .help("About FolioRun")
                         Text("•")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
@@ -174,6 +177,11 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showPrivacySheet) {
             PrivacyPolicySheet()
+        }
+        .sheet(isPresented: $viewModel.showAboutSheet) {
+            AboutSheet(viewModel: viewModel) {
+                showPrivacySheet = true
+            }
         }
         .onAppear {
             NSApp.appearance = appearance.nsAppearance

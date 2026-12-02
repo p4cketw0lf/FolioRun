@@ -49,6 +49,13 @@ struct FileOrganizerApp: App {
                 .frame(minWidth: 820, minHeight: 560)
         }
         .defaultSize(width: 960, height: 660)
+        .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("About FolioRun") {
+                    viewModel.showAboutSheet = true
+                }
+            }
+        }
 
         MenuBarExtra("FolioRun", systemImage: "folder.badge.gearshape") {
             MenuBarContent(viewModel: viewModel) {
