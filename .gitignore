@@ -1,0 +1,20 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Swift Package Manager & Xcode
+.build/
+.swiftpm/
+Package.resolved
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+
+# Build output (upload FolioRun.zip to GitHub Releases instead)
+build/
+*.zip
+*.dmg
+
+# Local-only release helper
+publish_release.sh
