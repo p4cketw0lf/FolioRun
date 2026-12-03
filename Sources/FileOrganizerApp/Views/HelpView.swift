@@ -28,7 +28,7 @@ struct HelpView: View {
                     icon: "calendar.badge.clock",
                     items: [
                         "One-Time Job: Runs immediately without cluttering your Saved Jobs list. You can still check 'Also save this job for future reuse' in the Dry Run Preview if you change your mind.",
-                        "Saved / Scheduled Job: Give the job a name and choose how often it should run (Every X days), or turn off the automatic schedule to keep it as a reusable manual job.",
+                        "Saved / Scheduled Job: Give the job a name and choose a schedule: Interval (every X hours or days), Daily at a specific time, Weekly on selected days of the week + time, or Monthly on a specific day (1-28) + time. A live 'Next run' label shows exactly when it will fire next, or you can turn off the schedule to keep it as a reusable manual job.",
                         "Preview First: Both modes always show a Dry Run Preview before any files are moved."
                     ]
                 )
@@ -88,7 +88,7 @@ struct HelpView: View {
                     title: "Background Scheduler, Menu Bar & Appearance",
                     icon: "gearshape.2",
                     items: [
-                        "Background Runner: In 'Saved & Scheduled', click 'Enable Background Runner' to install a macOS LaunchAgent that checks hourly for due jobs, even when the main window is closed.",
+                        "Background Runner: In 'Saved & Scheduled', click 'Enable Background Runner' to install a macOS LaunchAgent that checks every 15 minutes for due jobs, even when the main window is closed. If your Mac was asleep at a scheduled time, the job runs automatically on the next check after wake.",
                         "Launch at Login: Toggle 'Launch at Login' at the bottom of the left sidebar (or in the top menu bar dropdown) to start FolioRun quietly in the menu bar whenever you log into your Mac.",
                         "Menu Bar Companion: Click the folder-gear icon in the top macOS menu bar to see your next scheduled run, run due jobs immediately, or undo the last run.",
                         "Appearance: Switch between System, Light, and Dark mode anytime using the Appearance picker at the bottom of the left sidebar."

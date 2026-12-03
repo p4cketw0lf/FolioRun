@@ -13,7 +13,7 @@ A native macOS (Swift + SwiftUI) app for organizing files across one or more fol
   - Preview every planned file move and new folder before anything changes.
   - Explicit confirmation required before creating new folders.
   - Collision handling (*Rename*, *Skip*, *Replace If Newer*, *Trash Duplicate If Identical*), minimum file age filter, top-level-only default, automatic partial-download protection (`.crdownload`, `.download`, `.part`, `.tmp`), and an **Always Ignore** list.
-- **One-Time & Scheduled Jobs:** Run a one-time cleanup or save recurring jobs (`Every X day(s)`) with an optional macOS `LaunchAgent` background runner, menu bar companion, and **Launch at Login** (menu bar only).
+- **One-Time & Scheduled Jobs:** Run a one-time cleanup or schedule recurring jobs (Interval in hours/days, Daily at a set time, Weekly on specific days, or Monthly) with an optional macOS `LaunchAgent` background runner, menu bar companion, and **Launch at Login** (menu bar only).
 - **History & One-Click Undo:** Full move log with one-click restore.
 - **In-App User Guide & Appearance Toggle:** Built-in User Guide tab and `System / Light / Dark` appearance switcher.
 

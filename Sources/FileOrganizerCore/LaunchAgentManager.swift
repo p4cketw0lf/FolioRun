@@ -34,7 +34,7 @@ public final class LaunchAgentManager: @unchecked Sendable {
         fileManager.fileExists(atPath: loginPlistURL.path)
     }
 
-    public func install(executablePath: String? = Bundle.main.executablePath, intervalSeconds: Int = 3600) throws {
+    public func install(executablePath: String? = Bundle.main.executablePath, intervalSeconds: Int = 900) throws {
         guard let executablePath, !executablePath.isEmpty else {
             throw NSError(
                 domain: "LaunchAgentManager",

@@ -103,16 +103,127 @@ struct JobBuilderView: View {
                     Toggle("Run automatically on a schedule", isOn: $viewModel.draftJob.schedule.isEnabled)
 
                     if viewModel.draftJob.schedule.isEnabled {
-                        Stepper(value: $viewModel.draftJob.schedule.intervalDays, in: 1...90) {
-                            Text("Run every \(viewModel.draftJob.schedule.intervalDays) day(s)")
-                        }
-                        if !viewModel.launchAgentInstalled {
-                            Label(
-                                "Tip: Enable the Background Runner in 'Saved & Scheduled' so scheduled jobs run automatically.",
-                                systemImage: "info.circle"
-                            )
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                Text("Frequency:")
+                                    .frame(width: 90, alignment: .leading)
+                                Picker("Frequency", selection: $viewModel.draftJob.schedule.frequency) {
+                                    ForEach(ScheduleFrequency.allCases) { freq in
+                                        Text(freq.displayName).tag(freq)
+                                    }
+                                }
+                                .labelsHidden()
+                                .pickerStyle(.segmented)
+                                .frame(maxWidth: 340)
+                            }
+
+                            switch viewModel.draftJob.schedule.frequency {
+                            case .interval:
+                                HStack(spacing: 12) {
+                                    Text("Run every:")
+                                        .frame(width: 90, alignment: .leading)
+                                    Stepper(
+                                        value: $viewModel.draftJob.schedule.intervalValue,
+                                        in: 1...90
+                                    ) {
+                                        Text("\(viewModel.draftJob.schedule.intervalValue)")
+                                            .monospacedDigit()
+                                            .frame(minWidth: 26, alignment: .trailing)
+                                    }
+                                    Picker("Unit", selection: $viewModel.draftJob.schedule.intervalUnit) {
+                                        ForEach(ScheduleIntervalUnit.allCases) { unit in
+                                            Text(unit.displayName).tag(unit)
+                                        }
+                                    }
+                                    .labelsHidden()
+                                    .frame(width: 95)
+                                }
+
+                            case .daily:
+                                HStack {
+                                    Text("Time:")
+                                        .frame(width: 90, alignment: .leading)
+                                    DatePicker(
+                                        "Time",
+                                        selection: scheduleTimeBinding,
+                                        displayedComponents: .hourAndMinute
+                                    )
+                                    .labelsHidden()
+                                }
+
+                            case .weekly:
+                                HStack(alignment: .center, spacing: 6) {
+                                    Text("Days:")
+                                        .frame(width: 90, alignment: .leading)
+                                    ForEach(weekdayOptions, id: \.number) { day in
+                                        let isSelected = viewModel.draftJob.schedule.weekdays.contains(day.number)
+                                        Button {
+                                            toggleWeekday(day.number)
+                                        } label: {
+                                            Text(day.shortLabel)
+                                                .font(.caption.weight(.semibold))
+                                                .frame(width: 28, height: 26)
+                                                .background(
+                                                    isSelected ? Color.accentColor : Color.secondary.opacity(0.14),
+                                                    in: RoundedRectangle(cornerRadius: 6)
+                                                )
+                                                .foregroundStyle(isSelected ? .white : .primary)
+                                        }
+                                        .buttonStyle(.plain)
+                                        .help(day.fullName)
+                                    }
+                                }
+
+                                HStack {
+                                    Text("Time:")
+                                        .frame(width: 90, alignment: .leading)
+                                    DatePicker(
+                                        "Time",
+                                        selection: scheduleTimeBinding,
+                                        displayedComponents: .hourAndMinute
+                                    )
+                                    .labelsHidden()
+                                }
+
+                            case .monthly:
+                                HStack(spacing: 16) {
+                                    Text("Day:")
+                                        .frame(width: 90, alignment: .leading)
+                                    Stepper(
+                                        value: $viewModel.draftJob.schedule.dayOfMonth,
+                                        in: 1...28
+                                    ) {
+                                        Text("Day \(viewModel.draftJob.schedule.dayOfMonth) of month")
+                                            .monospacedDigit()
+                                    }
+                                    .frame(width: 175)
+
+                                    DatePicker(
+                                        "Time",
+                                        selection: scheduleTimeBinding,
+                                        displayedComponents: .hourAndMinute
+                                    )
+                                    .labelsHidden()
+                                }
+                            }
+
+                            if let nextDate = viewModel.draftJob.schedule.nextPreviewDate() {
+                                Label(
+                                    "Next run: \(nextDate.formatted(date: .abbreviated, time: .shortened))",
+                                    systemImage: "clock"
+                                )
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(.secondary)
+                            }
+
+                            if !viewModel.launchAgentInstalled {
+                                Label(
+                                    "Tip: Enable the Background Runner in 'Saved & Scheduled' so scheduled jobs run automatically.",
+                                    systemImage: "info.circle"
+                                )
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            }
                         }
                     } else {
                         Text("Saved as a manual reusable job (no automatic schedule).")
@@ -374,6 +485,49 @@ struct JobBuilderView: View {
         }
     }
 
+    // MARK: - Schedule Helpers
+
+    private var scheduleTimeBinding: Binding<Date> {
+        Binding(
+            get: {
+                var comps = DateComponents()
+                comps.hour = viewModel.draftJob.schedule.hour
+                comps.minute = viewModel.draftJob.schedule.minute
+                return Calendar.current.date(from: comps) ?? Date()
+            },
+            set: { newDate in
+                let comps = Calendar.current.dateComponents([.hour, .minute], from: newDate)
+                viewModel.draftJob.schedule.hour = comps.hour ?? 9
+                viewModel.draftJob.schedule.minute = comps.minute ?? 0
+            }
+        )
+    }
+
+    private var weekdayOptions: [(number: Int, shortLabel: String, fullName: String)] {
+        [
+            (1, "S", "Sunday"),
+            (2, "M", "Monday"),
+            (3, "T", "Tuesday"),
+            (4, "W", "Wednesday"),
+            (5, "T", "Thursday"),
+            (6, "F", "Friday"),
+            (7, "S", "Saturday")
+        ]
+    }
+
+    private func toggleWeekday(_ number: Int) {
+        var current = Set(viewModel.draftJob.schedule.weekdays)
+        if current.contains(number) {
+            // Keep at least one weekday selected.
+            if current.count > 1 {
+                current.remove(number)
+            }
+        } else {
+            current.insert(number)
+        }
+        viewModel.draftJob.schedule.weekdays = current.sorted()
+    }
+
     // MARK: - Section Summary Pills
 
     private var jobModeSummary: String {
@@ -381,7 +535,7 @@ struct JobBuilderView: View {
             return "One-Time"
         }
         return viewModel.draftJob.schedule.isEnabled
-            ? "Every \(viewModel.draftJob.schedule.intervalDays) day(s)"
+            ? viewModel.draftJob.schedule.summaryDescription
             : "Manual Saved"
     }
 

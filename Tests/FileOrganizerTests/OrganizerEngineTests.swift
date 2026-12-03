@@ -242,4 +242,71 @@ final class OrganizerEngineTests: XCTestCase {
             "https://github.com/p4cketw0lf/FolioRun/releases/download/v1.0.2/FolioRun.dmg"
         )
     }
+
+    func testGranularSchedulesAndLegacyDecoding() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+
+        func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+            calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
+        }
+
+        // 1. Hourly interval
+        let hourly = JobSchedule(
+            isEnabled: true,
+            frequency: .interval,
+            intervalValue: 4,
+            intervalUnit: .hours,
+            lastRunDate: makeDate(2026, 12, 3, 10, 0)
+        )
+        XCTAssertFalse(hourly.isDue(at: makeDate(2026, 12, 3, 13, 59), calendar: calendar))
+        XCTAssertTrue(hourly.isDue(at: makeDate(2026, 12, 3, 14, 0), calendar: calendar))
+
+        // 2. Daily at 18:00
+        let daily = JobSchedule(
+            isEnabled: true,
+            frequency: .daily,
+            hour: 18,
+            minute: 0,
+            lastRunDate: nil,
+            createdAt: makeDate(2026, 12, 3, 15, 0)
+        )
+        XCTAssertFalse(daily.isDue(at: makeDate(2026, 12, 3, 17, 59), calendar: calendar))
+        XCTAssertTrue(daily.isDue(at: makeDate(2026, 12, 3, 18, 5), calendar: calendar))
+
+        // 3. Weekly on Friday (weekday 6) at 17:00
+        // 2026-12-03 is Thursday; 2026-12-04 is Friday.
+        let weekly = JobSchedule(
+            isEnabled: true,
+            frequency: .weekly,
+            hour: 17,
+            minute: 0,
+            weekdays: [6],
+            lastRunDate: nil,
+            createdAt: makeDate(2026, 12, 3, 10, 0)
+        )
+        XCTAssertFalse(weekly.isDue(at: makeDate(2026, 12, 4, 16, 59), calendar: calendar))
+        XCTAssertTrue(weekly.isDue(at: makeDate(2026, 12, 4, 17, 0), calendar: calendar))
+
+        // 4. Monthly on day 15 at 09:00
+        let monthly = JobSchedule(
+            isEnabled: true,
+            frequency: .monthly,
+            hour: 9,
+            minute: 0,
+            dayOfMonth: 15,
+            lastRunDate: nil,
+            createdAt: makeDate(2026, 12, 1, 8, 0)
+        )
+        XCTAssertFalse(monthly.isDue(at: makeDate(2026, 12, 15, 8, 59), calendar: calendar))
+        XCTAssertTrue(monthly.isDue(at: makeDate(2026, 12, 15, 9, 0), calendar: calendar))
+
+        // 5. Legacy JSON backward compatibility
+        let legacyJSON = #"{"isEnabled": true, "intervalDays": 5}"#
+        let decoded = try JSONDecoder().decode(JobSchedule.self, from: Data(legacyJSON.utf8))
+        XCTAssertTrue(decoded.isEnabled)
+        XCTAssertEqual(decoded.frequency, .interval)
+        XCTAssertEqual(decoded.intervalValue, 5)
+        XCTAssertEqual(decoded.intervalUnit, .days)
+    }
 }

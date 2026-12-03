@@ -21,7 +21,7 @@ struct SavedJobsView: View {
                         Text("Background Scheduler (macOS LaunchAgent)")
                             .font(.headline)
                         Text(viewModel.launchAgentInstalled
-                             ? "Installed: checks hourly and runs any due scheduled jobs automatically."
+                             ? "Installed: checks every 15 minutes and runs any due scheduled jobs automatically."
                              : "Not installed: scheduled jobs will only run when you click 'Run Due Jobs Now'.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -114,18 +114,18 @@ private struct SavedJobRow: View {
                 .controlSize(.small)
 
                 if job.schedule.isEnabled {
-                    Stepper(value: Binding(
-                        get: { job.schedule.intervalDays },
-                        set: { days in
-                            var copy = job
-                            copy.schedule.intervalDays = days
-                            onUpdateSchedule(copy)
-                        }
-                    ), in: 1...90) {
-                        Text("Every \(job.schedule.intervalDays) day(s)")
-                            .font(.callout)
+                    Text(job.schedule.summaryDescription)
+                        .font(.callout.weight(.medium))
+                        .foregroundStyle(.primary)
+
+                    if let nextRun = job.schedule.nextPreviewDate() {
+                        Label(
+                            "Next: \(nextRun.formatted(date: .abbreviated, time: .shortened))",
+                            systemImage: "clock"
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     }
-                    .frame(width: 180)
                 }
 
                 Spacer()
