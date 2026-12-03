@@ -20,9 +20,9 @@ A native macOS (Swift + SwiftUI) app for organizing files across one or more fol
 ---
 
 ## Download & Install
-1. Open the **Releases** section on the right side of this repository and download the latest `FolioRun.zip`.
-2. Double-click `FolioRun.zip` to unzip it, then drag **`FolioRun.app`** into your `/Applications` folder.
-3. Open **FolioRun** (official releases are signed and notarized with Apple Developer ID).
+1. Open the **Releases** section on the right side of this repository and download the latest `FolioRun.dmg`.
+2. Double-click `FolioRun.dmg` to open it, then drag **`FolioRun.app`** into the **Applications** folder shortcut.
+3. Open **FolioRun** from `/Applications` (official releases are signed and notarized with Apple Developer ID).
 4. Approve macOS folder access when prompted for `Downloads`, `Desktop`, or `Documents`.
 
 ---

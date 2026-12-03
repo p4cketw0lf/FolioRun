@@ -3,11 +3,18 @@ import Foundation
 public struct UpdateInfo: Equatable, Sendable {
     public var latestVersion: String
     public var releaseURL: URL
+    public var dmgDownloadURL: URL?
     public var releaseNotes: String
 
-    public init(latestVersion: String, releaseURL: URL, releaseNotes: String) {
+    public init(
+        latestVersion: String,
+        releaseURL: URL,
+        dmgDownloadURL: URL? = nil,
+        releaseNotes: String
+    ) {
         self.latestVersion = latestVersion
         self.releaseURL = releaseURL
+        self.dmgDownloadURL = dmgDownloadURL
         self.releaseNotes = releaseNotes
     }
 }
@@ -52,24 +59,61 @@ public final class UpdateChecker: Sendable {
                 return .failed("GitHub returned status \(httpResponse.statusCode).")
             }
 
-            let release = try JSONDecoder().decode(GitHubReleaseResponse.self, from: data)
-            let latestTag = Self.normalizeVersion(release.tagName)
-            let current = Self.normalizeVersion(currentVersion)
-
-            if Self.isNewerVersion(latestTag, than: current), let url = URL(string: release.htmlURL) {
-                return .updateAvailable(
-                    UpdateInfo(
-                        latestVersion: latestTag,
-                        releaseURL: url,
-                        releaseNotes: release.body?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                    )
-                )
-            } else {
-                return .upToDate(currentVersion: current)
-            }
+            return try Self.parseRelease(data: data, currentVersion: currentVersion)
         } catch {
             return .failed(error.localizedDescription)
         }
+    }
+
+    public static func parseRelease(data: Data, currentVersion: String) throws -> UpdateCheckResult {
+        let release = try JSONDecoder().decode(GitHubReleaseResponse.self, from: data)
+        let latestTag = normalizeVersion(release.tagName)
+        let current = normalizeVersion(currentVersion)
+
+        if isNewerVersion(latestTag, than: current), let url = URL(string: release.htmlURL) {
+            let dmgURL = release.assets?
+                .first(where: { $0.name.lowercased().hasSuffix(".dmg") })
+                .flatMap { URL(string: $0.browserDownloadURL) }
+
+            return .updateAvailable(
+                UpdateInfo(
+                    latestVersion: latestTag,
+                    releaseURL: url,
+                    dmgDownloadURL: dmgURL,
+                    releaseNotes: release.body?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                )
+            )
+        } else {
+            return .upToDate(currentVersion: current)
+        }
+    }
+
+    public func downloadInstaller(from url: URL, version: String) async throws -> URL {
+        var request = URLRequest(url: url)
+        request.setValue("FolioRun/\(version)", forHTTPHeaderField: "User-Agent")
+        request.timeoutInterval = 120
+
+        let (tempURL, response) = try await URLSession.shared.download(for: request)
+        guard let httpResponse = response as? HTTPURLResponse,
+              (200...299).contains(httpResponse.statusCode) else {
+            throw NSError(
+                domain: "FolioRunUpdate",
+                code: 1,
+                userInfo: [NSLocalizedDescriptionKey: "Could not download the installer from GitHub."]
+            )
+        }
+
+        let fm = FileManager.default
+        let safeVersion = Self.normalizeVersion(version)
+        let fileName = "FolioRun-\(safeVersion).dmg"
+        let destinationDir = fm.urls(for: .downloadsDirectory, in: .userDomainMask).first ?? fm.temporaryDirectory
+        let destinationURL = destinationDir.appendingPathComponent(fileName)
+
+        if fm.fileExists(atPath: destinationURL.path) {
+            try fm.removeItem(at: destinationURL)
+        }
+        try fm.moveItem(at: tempURL, to: destinationURL)
+        return destinationURL
     }
 
     public static func normalizeVersion(_ raw: String) -> String {
@@ -105,10 +149,22 @@ private struct GitHubReleaseResponse: Decodable {
     let tagName: String
     let htmlURL: String
     let body: String?
+    let assets: [GitHubReleaseAsset]?
 
     enum CodingKeys: String, CodingKey {
         case tagName = "tag_name"
         case htmlURL = "html_url"
         case body
+        case assets
+    }
+}
+
+private struct GitHubReleaseAsset: Decodable {
+    let name: String
+    let browserDownloadURL: String
+
+    enum CodingKeys: String, CodingKey {
+        case name
+        case browserDownloadURL = "browser_download_url"
     }
 }

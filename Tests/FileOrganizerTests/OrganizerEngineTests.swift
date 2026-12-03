@@ -217,4 +217,29 @@ final class OrganizerEngineTests: XCTestCase {
         XCTAssertFalse(UpdateChecker.isNewerVersion("1.0.0", than: "1.0.0"))
         XCTAssertFalse(UpdateChecker.isNewerVersion("v1.0.0", than: "1.0.1"))
     }
+
+    func testUpdateReleaseParsesDMGAssetURL() throws {
+        let json = """
+        {
+          "tag_name": "v1.0.2",
+          "html_url": "https://github.com/p4cketw0lf/FolioRun/releases/tag/v1.0.2",
+          "body": "Installer update",
+          "assets": [
+            {
+              "name": "FolioRun.dmg",
+              "browser_download_url": "https://github.com/p4cketw0lf/FolioRun/releases/download/v1.0.2/FolioRun.dmg"
+            }
+          ]
+        }
+        """
+        let result = try UpdateChecker.parseRelease(data: Data(json.utf8), currentVersion: "1.0.1")
+        guard case .updateAvailable(let info) = result else {
+            return XCTFail("Expected .updateAvailable, got \(result)")
+        }
+        XCTAssertEqual(info.latestVersion, "1.0.2")
+        XCTAssertEqual(
+            info.dmgDownloadURL?.absoluteString,
+            "https://github.com/p4cketw0lf/FolioRun/releases/download/v1.0.2/FolioRun.dmg"
+        )
+    }
 }

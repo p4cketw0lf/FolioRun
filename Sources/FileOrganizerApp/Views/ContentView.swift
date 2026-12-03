@@ -113,17 +113,28 @@ struct ContentView: View {
                         Text("FolioRun v\(update.latestVersion) is available")
                             .font(.callout.weight(.medium))
                         Spacer()
-                        Button("Download Update") {
-                            viewModel.openUpdateDownload()
+                        if viewModel.isDownloadingUpdate {
+                            HStack(spacing: 6) {
+                                ProgressView()
+                                    .controlSize(.small)
+                                Text("Downloading…")
+                                    .font(.callout)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } else {
+                            Button("Download Update") {
+                                viewModel.openUpdateDownload()
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.small)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.small)
                         Button {
                             viewModel.availableUpdate = nil
                         } label: {
                             Image(systemName: "xmark")
                         }
                         .buttonStyle(.plain)
+                        .disabled(viewModel.isDownloadingUpdate)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)

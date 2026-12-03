@@ -3,8 +3,7 @@ set -euo pipefail
 
 APP_NAME="FolioRun"
 APP_BUNDLE="build/${APP_NAME}.app"
-NOTARIZE_ZIP="build/${APP_NAME}-notarize.zip"
-FINAL_ZIP="${APP_NAME}.zip"
+FINAL_DMG="${APP_NAME}.dmg"
 NOTARY_PROFILE="${NOTARY_PROFILE:-FolioRunNotary}"
 
 # Auto-detect the installed Developer ID Application identity unless SIGN_IDENTITY is set.
@@ -20,31 +19,33 @@ fi
 echo "Using signing identity: ${SIGN_IDENTITY}"
 echo "Using notary profile:   ${NOTARY_PROFILE}"
 
-echo "1/6 Running unit tests..."
+echo "1/7 Running unit tests..."
 swift test
 
-echo "2/6 Building ${APP_BUNDLE}..."
+echo "2/7 Building ${APP_BUNDLE}..."
 ./build_app.sh
 
-echo "3/6 Signing ${APP_BUNDLE} with Hardened Runtime..."
+echo "3/7 Signing ${APP_BUNDLE} with Hardened Runtime..."
 codesign --force --deep --options runtime --timestamp --sign "${SIGN_IDENTITY}" "${APP_BUNDLE}"
 codesign --verify --deep --strict --verbose=2 "${APP_BUNDLE}"
 
-echo "4/6 Submitting to Apple Notarization service (waiting for approval)..."
-rm -f "${NOTARIZE_ZIP}" "${FINAL_ZIP}"
-ditto -c -k --keepParent "${APP_BUNDLE}" "${NOTARIZE_ZIP}"
-xcrun notarytool submit "${NOTARIZE_ZIP}" --keychain-profile "${NOTARY_PROFILE}" --wait
-rm -f "${NOTARIZE_ZIP}"
+echo "4/7 Creating ${FINAL_DMG} installer..."
+rm -f "${FINAL_DMG}"
+./scripts/create_dmg.sh "${APP_BUNDLE}" "${FINAL_DMG}"
 
-echo "5/6 Stapling notarization ticket to ${APP_BUNDLE}..."
-xcrun stapler staple "${APP_BUNDLE}"
-xcrun stapler validate "${APP_BUNDLE}"
+echo "5/7 Signing ${FINAL_DMG}..."
+codesign --force --timestamp --sign "${SIGN_IDENTITY}" "${FINAL_DMG}"
+codesign --verify --verbose=2 "${FINAL_DMG}"
 
-echo "6/6 Verifying Gatekeeper acceptance & creating ${FINAL_ZIP}..."
-spctl --assess --type execute --verbose=4 "${APP_BUNDLE}"
-ditto -c -k --keepParent "${APP_BUNDLE}" "${FINAL_ZIP}"
+echo "6/7 Submitting ${FINAL_DMG} to Apple Notarization service (waiting for approval)..."
+xcrun notarytool submit "${FINAL_DMG}" --keychain-profile "${NOTARY_PROFILE}" --wait
+
+echo "7/7 Stapling & verifying Gatekeeper acceptance for ${FINAL_DMG}..."
+xcrun stapler staple "${FINAL_DMG}"
+xcrun stapler validate "${FINAL_DMG}"
+spctl --assess --type open --context context:primary-signature --verbose=4 "${FINAL_DMG}"
 
 echo ""
 echo "Success! Signed, notarized, and stapled:"
-echo "  App bundle:  ${APP_BUNDLE}"
-echo "  Release zip: ${FINAL_ZIP}"
+echo "  App bundle:    ${APP_BUNDLE}"
+echo "  Installer DMG: ${FINAL_DMG}"

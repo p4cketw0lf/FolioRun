@@ -35,6 +35,7 @@ final class OrganizerViewModel {
     var launchAtLoginInstalled: Bool = false
     var availableUpdate: UpdateInfo?
     var isCheckingForUpdates: Bool = false
+    var isDownloadingUpdate: Bool = false
 
     private let engine = OrganizerEngine()
     private let store = JobStore()
@@ -385,8 +386,29 @@ final class OrganizerViewModel {
     }
 
     func openUpdateDownload() {
-        guard let url = availableUpdate?.releaseURL else { return }
-        NSWorkspace.shared.open(url)
+        guard let update = availableUpdate, !isDownloadingUpdate else { return }
+
+        guard let dmgURL = update.dmgDownloadURL else {
+            NSWorkspace.shared.open(update.releaseURL)
+            return
+        }
+
+        isDownloadingUpdate = true
+        statusMessage = "Downloading FolioRun v\(update.latestVersion)…"
+
+        Task {
+            do {
+                let localDMG = try await updateChecker.downloadInstaller(from: dmgURL, version: update.latestVersion)
+                isDownloadingUpdate = false
+                statusMessage = "Opening installer… Drag FolioRun into Applications to finish updating."
+                NSWorkspace.shared.open(localDMG)
+                try? await Task.sleep(for: .seconds(1.5))
+                NSApp.terminate(nil)
+            } catch {
+                isDownloadingUpdate = false
+                statusMessage = "Update download failed: \(error.localizedDescription)"
+            }
+        }
     }
 
     // MARK: - Notifications
