@@ -8,6 +8,7 @@ struct AboutSheet: View {
 
     private let repoURL = URL(string: "https://github.com/p4cketw0lf/FolioRun")!
     private let issuesURL = URL(string: "https://github.com/p4cketw0lf/FolioRun/issues")!
+    private let buyMeACoffeeURL = URL(string: "https://buymeacoffee.com/thomasjohnston")!
 
     var body: some View {
         VStack(spacing: 16) {
@@ -76,6 +77,15 @@ struct AboutSheet: View {
                     }
                     .buttonStyle(.bordered)
                 }
+
+                Button {
+                    NSWorkspace.shared.open(buyMeACoffeeURL)
+                } label: {
+                    Label("Buy Me a Coffee", systemImage: "cup.and.saucer.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .tint(.orange)
             }
 
             HStack {

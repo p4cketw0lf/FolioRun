@@ -36,6 +36,8 @@ enum SidebarTab: String, CaseIterable, Identifiable {
 }
 
 struct ContentView: View {
+    private static let buyMeACoffeeURL = URL(string: "https://buymeacoffee.com/thomasjohnston")!
+
     @Bindable var viewModel: OrganizerViewModel
     @State private var selectedTab: SidebarTab = .organize
     @State private var showPrivacySheet: Bool = false
@@ -181,6 +183,17 @@ struct ContentView: View {
                 case .help:
                     HelpView(onShowPrivacy: { showPrivacySheet = true })
                 }
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .automatic) {
+                Button {
+                    NSWorkspace.shared.open(Self.buyMeACoffeeURL)
+                } label: {
+                    Image(systemName: "cup.and.saucer.fill")
+                        .foregroundStyle(.orange)
+                }
+                .help("Buy Me a Coffee")
             }
         }
         .sheet(isPresented: $viewModel.showPreviewSheet) {
