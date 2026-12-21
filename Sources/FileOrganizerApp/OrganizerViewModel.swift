@@ -2,7 +2,7 @@ import AppKit
 import FileOrganizerCore
 import Foundation
 import Observation
-import UserNotifications
+@preconcurrency import UserNotifications
 
 enum JobCreationMode: String, CaseIterable, Identifiable {
     case oneTime = "One-Time Job"
@@ -41,6 +41,10 @@ final class OrganizerViewModel {
     private let store = JobStore()
     private let launchAgent = LaunchAgentManager()
     private let updateChecker = UpdateChecker()
+    private var storageWatcher: DispatchSourceFileSystemObject?
+    private var distributedObserver: NSObjectProtocol?
+    private var activeObserver: NSObjectProtocol?
+    private var wakeObserver: NSObjectProtocol?
 
     var currentAppVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
@@ -58,7 +62,66 @@ final class OrganizerViewModel {
             sourceFolders: initialFolders,
             selectedCategories: []
         )
+        launchAgent.upgradeSchedulerIntervalIfNeeded()
         reloadAll()
+        startObservingExternalChanges()
+    }
+
+    private func startObservingExternalChanges() {
+        distributedObserver = DistributedNotificationCenter.default().addObserver(
+            forName: JobStore.dataDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.reloadAll()
+            }
+        }
+
+        activeObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.reloadAll()
+            }
+        }
+
+        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.reloadAll()
+            }
+        }
+
+        startStorageDirectoryWatcher()
+    }
+
+    private func startStorageDirectoryWatcher() {
+        let dirURL = store.storageDirectory
+        try? FileManager.default.createDirectory(at: dirURL, withIntermediateDirectories: true)
+        let fd = open(dirURL.path, O_EVTONLY)
+        guard fd >= 0 else { return }
+
+        let source = DispatchSource.makeFileSystemObjectSource(
+            fileDescriptor: fd,
+            eventMask: [.write, .rename, .extend, .attrib],
+            queue: DispatchQueue.global(qos: .utility)
+        )
+        source.setEventHandler { [weak self] in
+            Task { @MainActor [weak self] in
+                self?.reloadAll()
+            }
+        }
+        source.setCancelHandler {
+            close(fd)
+        }
+        source.resume()
+        storageWatcher = source
     }
 
     func reloadAll() {
@@ -325,7 +388,7 @@ final class OrganizerViewModel {
             } else {
                 try launchAgent.install()
                 launchAgentInstalled = true
-                statusMessage = "Background scheduler enabled (checks hourly for due jobs)."
+                statusMessage = "Background scheduler enabled (checks every 15 minutes for due jobs)."
             }
         } catch {
             statusMessage = "Scheduler error: \(error.localizedDescription)"

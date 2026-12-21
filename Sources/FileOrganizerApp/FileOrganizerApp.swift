@@ -28,6 +28,12 @@ struct FileOrganizerApp: App {
             let store = JobStore()
             let engine = OrganizerEngine()
             let entries = (try? store.runDueScheduledJobs(using: engine)) ?? []
+            DistributedNotificationCenter.default().postNotificationName(
+                JobStore.dataDidChangeNotification,
+                object: nil,
+                userInfo: nil,
+                deliverImmediately: true
+            )
             let totalMoved = entries.reduce(0) { $0 + $1.moves.count }
             if totalMoved > 0, Bundle.main.bundleIdentifier != nil {
                 let center = UNUserNotificationCenter.current()
@@ -38,6 +44,8 @@ struct FileOrganizerApp: App {
                 let req = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
                 center.add(req)
                 RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            } else {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.1))
             }
             exit(0)
         }
@@ -78,9 +86,15 @@ private struct MenuBarContent: View {
             .foregroundStyle(.secondary)
 
         if let nextDate = nextScheduledDate {
-            Text("Next Due: \(nextDate.formatted(date: .abbreviated, time: .shortened))")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            if nextDate <= Date() {
+                Text("Next Due: Due now (\(nextDate.formatted(date: .abbreviated, time: .shortened)))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("Next Due: \(nextDate.formatted(date: .abbreviated, time: .shortened))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
 
         Divider()

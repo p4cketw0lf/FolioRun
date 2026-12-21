@@ -2,6 +2,9 @@ import Foundation
 
 /// Persists saved jobs, custom file type categories, and run history as JSON.
 public final class JobStore: @unchecked Sendable {
+    /// Posted via `DistributedNotificationCenter` when background runs update jobs or history on disk.
+    public static let dataDidChangeNotification = Notification.Name("com.foliorun.dataDidChange")
+
     public let storageDirectory: URL
     private let fileManager: FileManager
     private let encoder: JSONEncoder

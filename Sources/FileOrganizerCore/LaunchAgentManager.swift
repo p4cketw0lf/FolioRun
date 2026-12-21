@@ -77,6 +77,19 @@ public final class LaunchAgentManager: @unchecked Sendable {
         }
     }
 
+    /// Upgrades an existing scheduler LaunchAgent if its interval is older/slower than the current default (900s).
+    public func upgradeSchedulerIntervalIfNeeded(executablePath: String? = Bundle.main.executablePath, targetIntervalSeconds: Int = 900) {
+        guard isInstalled,
+              let executablePath, !executablePath.isEmpty,
+              let data = try? Data(contentsOf: plistURL),
+              let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+              let currentInterval = plist["StartInterval"] as? Int,
+              currentInterval > targetIntervalSeconds else {
+            return
+        }
+        try? install(executablePath: executablePath, intervalSeconds: targetIntervalSeconds)
+    }
+
     public func installLaunchAtLogin(executablePath: String? = Bundle.main.executablePath) throws {
         guard let executablePath, !executablePath.isEmpty else {
             throw NSError(
